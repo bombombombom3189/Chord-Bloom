@@ -6,15 +6,7 @@ Play a chord, and the interface identifies it. Very synesthesia-friendly. You ar
 
 Every note gets its own colour, so every chord ends up with its own look. Hit some keys and it tells you what you played, why it's called that, and what else it could be.
 
-## Get lost in it
-
-Pick a chord and see where it could go next. Click one, and keep going.
-
-![The Explore map](screenshots/explore.png)
-
-If you find something good, the Write tab turns it into a progression.
-
-## Practise with it
+## Practice with it
 
 Name the chords while the music keeps moving.
 
@@ -30,7 +22,7 @@ Read real notation and answer on the piano.
 
 There's also chord building, 251 scales, and a full chord library.
 
-## Run it
+## How to run it
 
 Download [Chord.bloom.html](https://github.com/bombombombom3189/Chord-Bloom/releases/latest/download/Chord.bloom.html) and open it. That's the whole install.
 
