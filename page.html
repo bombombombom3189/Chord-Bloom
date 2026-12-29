@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chord bloom</title>
+<meta name="claude:search" content="An interactive chord visualizer and identifier for learning harmony. Press notes on a piano keyboard and it names the chord, colours every pitch, and draws the chord as a flower whose petals follow its frequency ratio, or as a shape on the circle of fifths. Includes a chord library in every key, a tab of over 200 modes and scales from around the world with their chords, an atlas of all 351 chord shapes, a songwriting tab that suggests next chords and voice leading, a free exploring mode that wanders from chord to chord, sight reading practice on a grand staff, ear training for intervals, chords, progressions in real time, melodies and modes, rhythm and timing practice with a click that drops out and moves, chord building and voicing drills, keys, scales, voicings, and ear training. Also: chord progression generator, chord finder, chord dictionary, synesthesia piano, music theory tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Syne:wght@600;700;800&display=swap">
+<style>
+/*ACC*/ /* flat and sharp signs sized to match the typefaces */
+@font-face{font-family:Acc;font-weight:100 500;unicode-range:U+266D,U+266F;src:url(data:font/woff2;base64,d09GMgABAAAAAAGcAAoAAAAAAvgAAAFUAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAqBGIEVATYCJAMMCwgABCAFVAczGz0CQC8K7IZjRzhFY6RXG14cSkLkUSOicCxnc3kqs3oQpsDWAQvnKkz9f8a9930xsX1nO0KaFNpc1ZaiQhTzzk6XmsX11loHLkK6yllifLMd7+Y7nw0Dyr2BxUHA3T17AsmoiyAMML1hO1gOtdvnUZxeVzlJYOskz+hpCtMZ4xxz9X9IZvgC+IKaFXY8TLs5GNZove3/H4B3u3c7IAgUGEZgAa4BdEDTu4ylYJwr5FQvhF7h9/IyL6DUzQ1xJNgOFdhCVgnapR6OqdQBtbD9qCuYDkUDS8szKZfO8hj3NpZC5gOt/Qmfdx+eR1g3SayZvRzGPgBBuAkbsy2p75XHZD7DX/ZUzLX5fzRTDkoDYUDX5d8cZyQIAFB5IS+w0OYIyiE6aAAA6C4REIWAZqSUdD5iaKlCs2Yj3Ot9pPoFwnp6sgZGVkzrWMSgoUgjJmvfnX1QAA==)}
+@font-face{font-family:Acc;font-weight:600 900;unicode-range:U+266D,U+266F;src:url(data:font/woff2;base64,d09GMgABAAAAAAGYAAoAAAAAAvgAAAFNAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAqBIIEfATYCJAMMCwgABCAFSwczGz4CAI6TTPXZR1COkXtJHkqEipgsEMsKRfqn8oVmoYqSKBVSoS13/HtvnoUB5d6BxUHApxRgAnkLgkTbopa/S94b+g1RIg3RTXe7HP/ikQqFmllkZpOhx4eezNf+V+KBX4D2l+QyOiPEL4ajMoU0Jf//D6rNz5qfCteMyryfMZgBKICkVHQvpZT5Va1Syi8bW92tr3eprm6d2NjYGJfftLxTM3x9VavKjdnuib0m9xi571Bt7YtFfUZMnDOi//xRS9efenZ4x+SJCzZPXTB6xYHJfev69vzQwo35XXd23TuByvXn5z/M4lhj40AgePj5cDvbTftanfN7eLfmNtI36P/b1Cb3R5ZAsLQTabxB+qY2QuAcX4gGE7veCGR9FJBgVTFVgJARICmyLEoLoVJVTUm1NrP37v1R94fZ9tprjpOO2ScBZSJFLqePircFAAAA)}
+:root{color-scheme:light dark;--gh:60;--gd:22;--gc:.1;
+--ground:light-dark(oklch(.895 calc(var(--gc)*.8) var(--gh)),oklch(.35 calc(var(--gc)*.72) var(--gd)));
+--bed:light-dark(oklch(.815 calc(var(--gc)*1.05) var(--gh)),oklch(.27 calc(var(--gc)*.58) var(--gd)));
+--panel:light-dark(oklch(.988 calc(var(--gc)*.05) var(--gh)),oklch(.17 calc(var(--gc)*.18) var(--gd)));
+--tile:light-dark(oklch(.95 calc(var(--gc)*.18) var(--gh)),oklch(.235 calc(var(--gc)*.26) var(--gd)));
+--line:light-dark(oklch(.84 calc(var(--gc)*.25) var(--gh)),oklch(.36 calc(var(--gc)*.3) var(--gd)));
+--ink:light-dark(oklch(.2 calc(var(--gc)*.35) var(--gh)),oklch(.96 calc(var(--gc)*.1) var(--gd)));
+--soft:light-dark(oklch(.4 calc(var(--gc)*.3) var(--gh)),oklch(.78 calc(var(--gc)*.18) var(--gd)));
+--disp:Acc,Syne,sans-serif;--body:Acc,'Instrument Sans',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}h1,h2,h3{font-family:var(--disp);line-height:1.1}
+[hidden]{display:none!important}
+#stage,#dock,.name,#acts,#panel,#keys{transition:background-color .6s}
+#app{height:100%;display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1.08fr) minmax(0,1fr)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#stage{background:var(--ground);display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);position:relative;overflow:hidden}
+#top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:14px 20px 0;min-height:52px}
+h1{font-size:22px;font-weight:700;margin-right:auto}
+#view{display:flex;flex:none;border-radius:22px;background:var(--bed);transition:background-color .6s}#view button{display:flex;flex:none;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:22px;font-weight:600;font-size:15px}#view svg{width:20px;height:20px;flex:none}#view [aria-pressed=true]{background:var(--ink);color:var(--ground)}
+@media(max-width:560px){#top{gap:6px}#view span{display:none}#view button{padding:0 12px}}
+#notes{list-style:none;padding:8px 0 16px 20px;display:flex;flex-direction:column-reverse;justify-content:center;gap:6px;width:clamp(128px,14.5vw,196px);z-index:1}
+#notes button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;width:100%;min-height:44px;line-height:1.25}
+#notes b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 var(--disp);grid-row:1/3}
+#notes span{font-size:15px;font-weight:600;align-self:end}#notes i{font-style:normal;font-size:13px;color:var(--soft);align-self:start}
+#notes.many{gap:2px}#notes.many button{min-height:30px}#notes.many b{width:28px;height:28px;font-size:13px;grid-row:1}#notes.many span{font-size:13px;align-self:center}#notes.many i{display:none}
+#bloom{position:relative}#bloom canvas{position:absolute;inset:0;width:100%;height:100%}
+#hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20%;font:600 20px/1.3 var(--disp)}
+/* sight reading: a white page with black notation, whatever the theme */
+#sheet{grid-area:2/1/3/-1;margin:12px 20px 20px;padding:10px 12px;background:#fff;color:#000;border-radius:3px;z-index:2;min-height:0}#sheet svg,.paper svg{display:block;width:100%;fill:#000}#sheet svg{height:100%}#sheet text{font:600 12px var(--body)}
+.paper{background:#fff;border-radius:3px;padding:8px 10px}
+#tally{display:none;gap:6px 18px;flex-wrap:wrap;justify-content:flex-end;font-weight:500}#tally b{font:700 20px/1 var(--disp)}
+.rd{display:none}.reading .rd{display:block}.reading #view,.reading #notes,.reading #tun,.reading #drone,.reading #acts>.pair,.reading #play,.reading #roll,.reading #open,.reading #undo,.reading #clear,.reading #hold{display:none}.reading #bloom{visibility:hidden}.reading #tally{display:flex}
+#acts #rgo{background:var(--ink);color:var(--panel)}
+.rset .dials{margin-top:6px}.quick{gap:6px}.quick .btn{padding:0 13px;font-size:15px}
+@media(max-width:940px){.reading #stage{order:-2}.reading #acts{order:-1}}
+@media(max-width:560px){.rset .dials{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin-inline:0;padding-inline:0}#sheet{margin:8px 10px 10px;padding:6px}h1{white-space:nowrap}#tally{font-size:14px;gap:4px 12px}#tally b{font-size:17px}.reading h1{font-size:17px}}
+/* ear training and chord building share a stage: the question on the left, the picture on the right */
+.drill .rd{display:block}.reading .dr{display:none}.drill #view,.drill #notes,.drill #tun,.drill #drone,.drill #acts>.pair,.drill #play,.drill #roll,.drill #open,.drill #undo,.drill #clear,.drill #hold{display:none}.drill #tally{display:flex}
+.drill #stage{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.drill #bloom{margin:0 14px 14px 0}#acts #rcheck{background:var(--ink);color:var(--panel)}
+#deck{grid-area:2/1;z-index:2;overflow-y:auto;padding:4px 10px 18px 20px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:12px;scrollbar-width:thin}
+.dtop{font-weight:600;font-size:16px}.dbig{font:800 clamp(30px,3.6vw,54px)/1.05 var(--disp);letter-spacing:-.02em;overflow-wrap:anywhere}.dbig.long{font-size:clamp(22px,2.3vw,34px);line-height:1.12;text-wrap:balance}#body .quick{margin-top:8px}.dsay{font-size:16px;line-height:1.4;max-width:46ch;min-height:2.8em}.dsay.big{font:700 22px/1.3 var(--disp)}
+.buds{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px}.bud{width:84px;display:flex;flex-direction:column;align-items:center;line-height:1.2}.bud svg,.bud>i{width:74px;height:74px;display:block}.bud>i{border-radius:50%;background:var(--bed);box-shadow:inset 0 0 0 3px var(--ink);opacity:.55}.bud strong{font:700 15px/1.2 var(--disp);margin-top:4px;overflow-wrap:anywhere}.bud span{font-size:13px}.buds.lots{gap:4px 8px}.lots .bud{width:58px}.lots .bud svg,.lots .bud>i{width:46px;height:46px}.lots .bud strong{font-size:13px}
+.bud.sing svg,.bud.sing>i{animation:swell .5s ease-out}@keyframes swell{0%{scale:1}30%{scale:1.16}100%{scale:1}}.bud.sing>i{opacity:1}.bud.open svg{animation:openup .4s cubic-bezier(.2,.8,.3,1.3)}.bud.open.sing svg{animation:swell .5s ease-out}@keyframes openup{from{scale:.3;rotate:-60deg}}
+.pad{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;width:100%}.pad.tight{grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:5px}.opt{background:var(--bed);border-radius:10px;min-height:48px;padding:6px 8px;text-align:center;line-height:1.2;display:flex;flex-direction:column;justify-content:center;align-items:center}.opt b{font:700 15px/1.2 var(--disp);overflow-wrap:anywhere}.opt span{font-size:12.5px}.tight .opt{min-height:44px;padding:4px 5px}.tight .opt b{font-size:14px}.opt:hover:not(:disabled){box-shadow:inset 0 0 0 2.5px var(--ink)}.opt:disabled{cursor:default;opacity:.6}.opt.no{text-decoration:line-through;opacity:.4}.opt.yes{background:var(--ink);color:var(--panel);opacity:1}
+#deck .btn{background:var(--bed)}#deck .btn.on{background:var(--ink);color:var(--panel)}#deck .paper{width:100%;max-width:560px}#deck .paper text{font:600 12px var(--body);fill:#555}
+.spell{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.spell span{border-radius:10px;padding:6px 11px;line-height:1.15;display:flex;flex-direction:column;align-items:center}.spell b{font:700 17px/1.1 var(--disp)}.spell i{font:600 13px/1.2 var(--body)}
+.chain{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.chain span{border-radius:9px;padding:6px 10px;box-shadow:inset 0 0 0 2px var(--bed);line-height:1.15;opacity:.7}.chain b{display:block;font:700 15px/1.15 var(--disp)}.chain i{font:500 13px/1.2 var(--body)}.chain .now{background:var(--ink);color:var(--panel);opacity:1}.chain .was{background:var(--bed);opacity:1}
+#body .fams details{margin-top:0;border-top:2px solid var(--tile)}#body .fams p{margin:8px 0 12px}#body .fams .quick{margin:0 0 14px}#body h4{margin:16px 0 6px;font:700 16px/1.2 var(--disp)}.bars{display:grid;gap:6px}.bars div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px;line-height:1.2}.bars i{display:block;height:10px;border-radius:5px;background:var(--tile);overflow:hidden}.bars i b{display:block;height:100%;background:var(--ink);border-radius:5px}.bars em{font-style:normal;text-align:right;color:var(--soft)}
+.rootmap{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:16px;align-items:center}.rootmap svg{width:100%;display:block}
+/* long lists of answers take the picture's place where the screen is small */
+.crowd.ears #stage{grid-template-columns:minmax(0,1fr)}.crowd.ears #bloom{display:none}@media(min-width:941px) and (max-width:1100px){.ears #stage{grid-template-columns:minmax(0,1fr)}.ears #bloom{display:none}}@media(min-width:941px) and (max-width:1339px),(min-width:941px) and (max-height:799px){.many.ears #stage{grid-template-columns:minmax(0,1fr)}.many.ears #bloom{display:none}}
+@media(max-width:940px){.drill.answered #rskip{order:-1;background:var(--ink);color:var(--panel)}.drill #app>#stage{order:-2}.drill #acts{order:-1}.drill #stage{height:auto;min-height:0;grid-template:auto auto/minmax(0,1fr)}#deck{overflow:visible;padding:4px 14px 18px;min-height:250px}.drill #bloom{display:none}}
+@media(min-width:561px) and (max-width:940px){.drill:not(.ears) #stage{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.drill:not(.ears) #bloom{display:block;min-height:260px}}
+@media(max-width:560px){.bars div{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em}.pad{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}.pad.tight{grid-template-columns:repeat(auto-fit,minmax(76px,1fr))}.bud{width:74px}.bud svg,.bud>i{width:62px;height:62px}.rootmap{grid-template-columns:minmax(0,1fr)}}
+/* a lead sheet that fills in as you listen, four chords to a row */
+#deck>*{flex-shrink:0}.cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;max-width:760px}.cell{position:relative;min-height:62px;border-radius:8px;background:var(--bed);padding:6px 5px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;overflow:hidden;text-align:center;color:inherit}
+.cell b{font:700 16px/1.15 var(--disp);white-space:nowrap;letter-spacing:-.01em}.cell i{font:600 13px/1.2 var(--body);white-space:nowrap}.cell u{font:600 12px/1.2 var(--body);text-decoration:none;white-space:nowrap}.cell em{position:absolute;left:0;right:0;bottom:0;height:7px}.cell.sing{box-shadow:inset 0 0 0 3px var(--ink)}.cells span.cell{min-height:46px}.cells.tight .cell{min-height:52px;padding-top:4px}.cells.tight span.cell{min-height:32px;padding:1px 4px 6px}.cells.tight span.cell em{height:5px}.crowd .dsay{min-height:1.4em}.cells.tight .cell b{font-size:15px}
+.cell.in{background:var(--ink);color:var(--panel)}.cell.got{background:var(--ink);color:var(--panel)}button.cell:hover{box-shadow:inset 0 0 0 2.5px var(--ink)}
+#deck .btn.now{min-width:min(240px,60vw);min-height:64px;font:800 24px/1 var(--disp);border-radius:32px;touch-action:manipulation}
+/* the Rhythm tab: one bar as a circle, with a ruler under it */
+.pulse #stage{grid-template-columns:minmax(0,1fr)}.pulse #bloom{display:none}.pulse #deck{padding-right:20px;gap:8px}.pulse .dtop{max-width:60ch;line-height:1.35}.pulse .dsay{min-height:1.4em;max-width:62ch}
+#tpad{display:block;width:100%;max-width:560px;flex:1 1 320px;min-height:290px;max-height:520px;border-radius:24px;touch-action:none;cursor:pointer;color:inherit;user-select:none;-webkit-user-select:none}#ring{display:block;width:100%;height:100%;outline-color:var(--panel)}#deck .pulse-paper,.pulse #deck .paper{max-width:460px}
+.marks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 30px}.marks div{display:flex;flex-direction:column;align-items:center;line-height:1.15}.marks b{font:800 27px/1.1 var(--disp)}.marks span{font-size:14px}.line{width:100%;max-width:700px}.line svg{display:block;width:100%;height:auto}
+.gone{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}.gone span{border-radius:9px;background:var(--bed);padding:5px 11px;line-height:1.2;display:flex;flex-direction:column;align-items:center}.gone b{font:700 14px/1.2 var(--disp)}.gone i{font:500 13px/1.25 var(--body)}.gone .ok{background:var(--ink);color:var(--panel)}
+.tempo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}.tempo input{flex:1 1 150px;min-width:120px;height:44px;margin:0;accent-color:var(--ink);background:none}.tempo b{font:700 17px/1 var(--disp);min-width:5.6em;text-align:right}
+@media(max-width:560px){.cell{min-height:56px;padding-inline:2px}.cell b{font-size:14px}.cell i{font-size:12px}.cell u{font-size:12px;letter-spacing:-.01em}.marks{gap:6px 18px}.marks b{font-size:21px}#tpad{min-height:330px}}
+</style>
+<section id="stage" aria-label="Chord picture">
+  <div id="top"><h1>Chord bloom</h1><div id="tally"></div><div id="view" role="group" aria-label="Picture">
+<button id="v-fifths" aria-label="Circle of fifths"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3L19.8 16.5L4.2 16.5Z" fill="currentColor"/></svg><span>Fifths</span></button>
+<button id="v-flower" aria-label="Flower"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="12" cy="5.6" r="4.1"/><circle cx="18.1" cy="10" r="4.1"/><circle cx="15.8" cy="17.2" r="4.1"/><circle cx="8.2" cy="17.2" r="4.1"/><circle cx="5.9" cy="10" r="4.1"/></g></svg><span>Flower</span></button></div><button id="info" aria-label="How to use Chord bloom" title="How to use" aria-haspopup="dialog"><span aria-hidden="true">i</span></button><claude-comment></claude-comment><claude-share></claude-share></div>
+  <div id="sheet" hidden></div><div id="deck" hidden></div>
+  <ul id="notes" aria-label="Notes in this chord"></ul>
+  <div id="bloom"><canvas id="cv" role="img"></canvas><p id="hint" hidden>Press some keys, or pick a chord from the library.</p></div>
+</section>
+
+<style>
+#panel{background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;gap:4px;padding:12px 16px 0;overflow-x:auto;flex:none;scrollbar-width:none}
+#tabs button{flex:none;min-height:44px;padding:0 clamp(9px,.82vw,14px);border-radius:22px;font-weight:600}@media(min-width:941px) and (max-width:2100px){#tabs{gap:0}#tabs button{font-size:clamp(12.5px,.93vw,16px);padding:0 clamp(3px,.42vw,9px)}}
+#tabs button[aria-selected=true]{background:var(--ink);color:var(--panel)}
+#body{overflow-y:auto;padding:18px 24px 40px;flex:1;outline-offset:-3px}
+#body h2{font-size:26px;font-weight:700;margin-bottom:6px}
+#body h3{font-size:18px;font-weight:700;margin:30px 0 4px}
+#body h3+p,.about{color:var(--soft);font-size:15px;margin-bottom:10px;max-width:62ch}
+.lede{font-size:18px;line-height:1.45;max-width:58ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;margin-top:18px}
+.two svg{display:block;width:100%;height:auto;max-height:270px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.tile{background:var(--tile);border-radius:10px;padding:10px 12px 0;display:flex;flex-direction:column;overflow:hidden;min-height:72px;line-height:1.25}
+.tile strong{font:700 17px/1.2 var(--disp);overflow-wrap:anywhere}.tile span{font-size:13px;color:var(--soft);margin:2px 0 8px}
+.tile em{display:block;height:9px;margin:auto -12px 0;flex:none}
+.tile:hover em{height:14px}.tile[aria-pressed=true]{background:var(--ink);color:var(--panel)}.tile[aria-pressed=true] span{color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;background:var(--tile);font-weight:600;white-space:nowrap}
+.btn.on,.btn[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.steps{display:flex;gap:3px;margin-top:8px}.steps div{border-radius:6px;padding:8px 4px;text-align:center;font:700 15px/1.15 var(--disp);overflow:hidden}.steps small{display:block;font:500 13px/1.2 var(--body)}
+.meter{position:relative;height:58px;margin:14px 8px 4px}.meter::before{content:'';position:absolute;inset:9px 0 auto;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--line) 0 var(--v),var(--tile) var(--v))}
+.meter i{position:absolute;top:0;width:24px;height:24px;border-radius:50%;background:var(--ink);transform:translateX(-50%);transition:left .4s}
+.meter span{position:absolute;top:32px;transform:translateX(-50%);font-size:13px;color:var(--soft);white-space:nowrap}.meter span::before{content:'';position:absolute;left:50%;top:-14px;height:10px;width:2px;background:var(--soft)}
+.key{background:var(--tile);border-radius:10px;padding:8px 12px;min-width:88px;line-height:1.2}.key b{font:700 17px/1.2 var(--disp);display:block}.key span{font-size:13px;color:var(--soft)}
+.scale{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:44px;border-radius:8px;padding:0 8px;margin:0 -8px;font-weight:500;line-height:1.2}.scale:hover{background:var(--tile)}
+.scale div{display:flex;gap:4px}.scale i{font:600 13px/28px var(--body);height:28px;flex:0 1 34px;border-radius:14px;text-align:center}
+.fact{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:10px}.fact div{font-size:13px;color:var(--soft)}.fact b{display:block;color:var(--ink);font:600 16px/1.3 var(--body)}
+#roots{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:14px 0}#roots button{aspect-ratio:1;border-radius:50%;text-align:center;font:700 15px/1 var(--disp);max-width:48px}#roots button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+input[type=search]{width:100%;min-height:48px;border-radius:24px;border:2px solid var(--line);background:none;padding:0 20px;font-size:16px}
+#hist{display:flex;align-items:flex-end;gap:4px;margin:16px 0 18px}#hist button{flex:1;text-align:center;font-weight:600;font-size:15px;line-height:1.3}#hist i{display:block;border-radius:5px 5px 0 0;background:var(--line);font:500 13px/1 var(--body)}#hist small{font-size:13px;color:var(--soft);display:block}#hist button[aria-pressed=true] i{background:var(--ink)}#hist b{display:block;border-radius:0 0 5px 5px;background:var(--tile);padding:8px 0}
+.shape{text-align:center;align-items:center;padding:10px 6px}.shape svg{width:76px;height:76px;margin-bottom:4px}.shape strong{font-size:15px}
+.tiles.long{position:relative;max-height:344px;overflow-y:auto;padding:2px;border-radius:10px;grid-template-columns:repeat(auto-fill,minmax(156px,1fr))}.tiles.long .tile{padding-inline:9px}.tiles.long .tile em{margin-inline:-9px}.tiles.long strong{font:600 15px/1.25 var(--body);overflow-wrap:normal}
+#mcard{scroll-margin-top:12px;container-type:inline-size}
+.shapes{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
+.ask{background:var(--tile);border-radius:16px;padding:22px;margin-top:16px}.ask .big{font:800 clamp(34px,6vw,52px)/1.05 var(--disp);margin:4px 0 14px}.ask p{margin:12px 0 0}
+.pick{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:14px;align-items:center;width:100%;padding:12px;border-radius:12px;line-height:1.25}.pick[aria-pressed=true]{background:var(--tile);box-shadow:inset 0 0 0 2px var(--ink)}.pick div{display:flex;height:34px;border-radius:17px;overflow:hidden}.pick i{flex:1}.pick b{font-weight:600}
+.dyes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:12px}.dyes label{text-align:center;font-weight:600;font-size:15px}.dyes input{display:block;width:100%;height:44px;border:0;padding:0;background:none;cursor:pointer}
+.scroll{overflow-x:auto}
+.pills{display:flex;flex-wrap:wrap;gap:8px}.pills button{text-align:center;font-weight:600;font-size:15px;padding:4px}.pills b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 var(--disp);margin-bottom:5px}.pills .sig b{outline:3px solid var(--ink);outline-offset:2px}
+.tile.sig{box-shadow:inset 0 0 0 2px var(--soft)}.key[aria-pressed=true]{background:var(--ink)}.key[aria-pressed=true] *{color:var(--panel)}
+.degree{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1.5px solid var(--line)}.degree>div:first-child{text-align:center}.degree>div>b{width:46px;height:46px;margin:4px auto 6px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 var(--disp)}.degree>div>strong{font:700 16px/1 var(--disp)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.degree summary{min-height:44px;padding:11px 0;cursor:pointer;font-weight:600;font-size:15px}
+#mtable table{border-collapse:collapse;width:100%;font-size:15px}#mtable th{font:700 15px/1.2 var(--disp);padding:8px 4px;text-align:center}#mtable .kn{position:sticky;left:0;background:var(--panel);z-index:1}#mtable td{padding:0;border-top:1.5px solid var(--line);text-align:center}#mtable tbody th{padding:0;border-top:1.5px solid var(--line)}
+#mtable button{width:100%;min-width:56px;min-height:44px;text-align:center;padding:0 7px;white-space:nowrap}#mtable td button{font-weight:500;box-shadow:inset 0 -4px 0 var(--k)}#mtable td button:hover{background:var(--tile)}#mtable td button[aria-pressed=true]{background:var(--ink);color:var(--panel)}#mtable .here>*,#mtable .here .kn{background:var(--tile)}
+@media(max-width:560px){.tiles.long strong{font-size:14px;letter-spacing:-.02em}.tiles.long{grid-template-columns:repeat(auto-fill,minmax(144px,1fr))}.fams{gap:6px}.fams .btn{padding:0 12px;font-size:15px}.degree{grid-template-columns:46px minmax(0,1fr)}.degree>div>b,.pills b{width:40px;height:40px;font-size:15px}.trio .tile{padding-inline:9px}.trio .tile em{margin-inline:-9px}.trio .tile strong{font-size:15px}}
+/* songwriting */
+.lane{display:grid;grid-template-columns:minmax(0,8.2em) minmax(0,1fr);gap:6px 14px;padding:14px 0;border-top:1.5px solid var(--line)}.lane h4{margin:0;font:700 16px/1.2 var(--disp)}.lane>div>p{font-size:14px;line-height:1.35;color:var(--soft);margin-top:4px}
+.more{min-height:44px;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;align-items:stretch}
+.idea{background:var(--tile);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}.idea.now,.trail.now{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.hear{flex:1;display:flex;flex-direction:column;padding:8px 10px 0;border-radius:12px}.hear:focus-visible{outline-offset:-3px}.hear svg{display:block;width:100%;height:auto;margin-bottom:4px}
+.nm{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 8px}.nm strong{font:700 18px/1.2 var(--disp);overflow-wrap:anywhere}.nm i{font:500 14px/1.2 var(--body);color:var(--soft)}
+.why{font-size:14px;line-height:1.35;margin-top:3px}.foot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px 6px 10px}.foot span{font-size:13px;line-height:1.2;color:var(--soft)}.foot .btn{background:var(--panel);padding:0 14px;flex:none}.foot .btn:hover{background:var(--ink);color:var(--panel)}
+.song{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 10px}.chip{background:var(--tile);border-radius:8px;padding:9px 9px 0;min-height:66px;display:flex;flex-direction:column;overflow:hidden;max-width:100%}.chip strong{font:700 16px/1.15 var(--disp);overflow-wrap:anywhere}.chip i{font:500 13px/1.3 var(--body);color:var(--soft);margin-bottom:6px}.chip em{display:block;height:9px;margin:auto -9px 0;flex:none}.chip[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--ink)}.chip.now{background:var(--ink);color:var(--panel)}.chip.now i{color:inherit}
+#body .row+.row{margin-top:8px}#body .pair,#body select{background:var(--tile)}.one{margin-top:12px}.one>span{font-weight:600;margin-right:4px}.btn:disabled{opacity:.45;cursor:default}
+.dials{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:14px 0 0}.dials label{font-size:14px;font-weight:600;color:var(--soft)}.dials select{display:block;width:100%;margin-top:2px;padding:0 10px;font-size:15px;color:var(--ink);text-overflow:ellipsis}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px}#body .top h3{margin:0 auto 0 0;font-size:20px}.top+.about{margin-top:6px}
+.trail{background:var(--tile);border-radius:12px;padding:12px 12px 10px;margin-top:8px}.said{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.said .row{flex:none;flex-wrap:nowrap;gap:6px}.said .btn{padding:0 13px}.trail .said strong{font:700 16px/1.2 var(--disp)}.trail .said p{font-size:14px;line-height:1.35;color:var(--soft);margin-top:2px}
+.run{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px}.run span{flex:1 1 66px;max-width:172px;background:var(--panel);border-radius:7px;padding:7px 8px 0;display:flex;flex-direction:column;overflow:hidden;line-height:1.2}.run b{font:700 15px/1.2 var(--disp);overflow-wrap:anywhere}.run i{font:500 13px/1.3 var(--body);color:var(--soft);margin-bottom:5px;min-height:1.3em}.run em{height:7px;margin:auto -8px 0;flex:none}.run .from{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.trail .btn{background:var(--panel)}.trail .btn:hover{background:var(--ink);color:var(--panel)}
+.nudge{display:grid;grid-template-columns:46px repeat(4,minmax(0,1fr));gap:4px;align-items:stretch}.nudge small{font:600 13px/1.2 var(--body);color:var(--soft);align-self:end;padding:0 4px 2px}.nudge>b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 16px/1 var(--disp);align-self:center}.nudge>i{border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--tile)}
+.nudge button{background:var(--tile);border-radius:8px;min-height:52px;padding:7px 8px 0;display:flex;flex-direction:column;overflow:hidden;line-height:1.2}.nudge button:hover{box-shadow:inset 0 0 0 2px var(--ink)}.nudge strong{font:700 15px/1.15 var(--disp);overflow-wrap:anywhere}.nudge span{font-size:13px;color:var(--soft);margin-bottom:5px}.nudge em{height:7px;margin:auto -8px 0;flex:none}
+/* exploring */
+@media(min-width:941px){#body{container:panel/size}}
+.sky{position:relative;height:450px;margin:4px 0 6px}@media(min-width:941px){.sky{height:clamp(330px,calc(100cqh - 152px),600px)}}
+.net{position:absolute;inset:0;width:100%;height:100%}.net path{fill:none;stroke-width:3.5;vector-effect:non-scaling-stroke;stroke-linecap:round}.net .none{stroke:var(--soft);stroke-width:2;stroke-dasharray:1 8}.net g{opacity:.55;transition:opacity .2s}.net .lit{opacity:1}.net .lit path{stroke-width:6}.net .lit .none{stroke-width:3}
+.star{position:absolute;width:104px;--r:39px;translate:-50% calc(var(--r)*-1);transform-origin:50% var(--r);display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.15}.star svg{display:block;width:calc(var(--r)*2);height:calc(var(--r)*2);transition:transform .3s cubic-bezier(.2,.8,.3,1)}.star:hover svg{transform:rotate(18deg) scale(1.1)}.star strong{font:700 16px/1.15 var(--disp);background:var(--panel);border-radius:8px;padding:1px 6px;margin-top:-1px;overflow-wrap:anywhere}.star.long strong{font-size:14px}.star span{font-size:13px;color:var(--soft);background:var(--panel);border-radius:6px;padding:0 5px}
+.sun{--r:70px;width:170px;z-index:1}.sun strong{font-size:22px}.sun.long strong{font-size:17px}
+#sayso{min-height:3em;margin:10px 0 0;color:var(--ink);max-width:none}@container panel (max-height:580px){.star{--r:32px}.sun{--r:58px}.sun strong{font-size:19px}}@container panel (max-width:559px){.sky{height:440px}.star{--r:31px;width:88px}.star strong{font-size:14px}.star.long strong{font-size:13px}.star span{font-size:12px}.sun{--r:52px;width:140px}.sun strong{font-size:18px}}
+#body .three{padding:0}.three .btn{width:auto;font-size:16px;padding:0 13px;background:none}.three .btn[aria-pressed=true]{background:var(--ink)}
+.steps2{display:flex;gap:4px;overflow-x:auto;padding:6px 3px 8px;scrollbar-width:thin}.step{flex:none;min-width:58px;min-height:46px;background:var(--tile);border-radius:8px;padding:8px 9px 0;display:flex;flex-direction:column;overflow:hidden}.step strong{font:700 15px/1.15 var(--disp);white-space:nowrap;margin-bottom:6px}.step em{height:7px;margin:auto -9px 0;flex:none}.step.now{background:var(--ink);color:var(--panel)}.step:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+@media(max-width:560px){#sayso{min-height:4.5em}.three .btn{padding:0 11px}.sky{height:440px;margin-inline:-6px}.star{--r:31px;width:88px}.star strong{font-size:14px}.star.long strong{font-size:13px}.star span{font-size:12px}.sun{--r:52px;width:140px}.sun strong{font-size:18px}}
+#body summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}#body details{margin-top:18px}
+@media(max-width:560px){.lane{grid-template-columns:minmax(0,1fr)}.lane>div:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px}.lane>div>p{margin:0;grid-column:1}.lane .more{grid-column:2;grid-row:1/3}.ideas{grid-template-columns:repeat(2,minmax(0,1fr))}.slide{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}.slide>*{flex:none}.dials{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:166px;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}.top .btn{padding:0 13px}#body .top h3{font-size:18px}.nudge{grid-template-columns:38px repeat(4,minmax(0,1fr));gap:3px}.nudge>b{width:36px;height:36px;font-size:14px}.nudge button{padding-inline:5px}.nudge em{margin-inline:-5px}.run b{font-size:14px}.run span{flex-basis:72px;padding-inline:6px}.nudge strong{font-size:13px}.nudge small{font-size:12px;padding:0 2px 2px}}
+</style>
+<section id="panel" aria-label="Learn">
+  <div id="tabs" role="tablist"></div>
+  <div id="body" role="tabpanel" tabindex="0"></div>
+</section>
+
+<style>
+#dock{display:contents}
+.name{grid-area:2/1;background:var(--bed);padding:14px 20px 12px;display:flex;flex-direction:column;justify-content:center;min-height:112px}
+#sym{font:800 64px/1.02 var(--disp);letter-spacing:-.02em;white-space:nowrap}#full{font-size:17px;font-weight:500;margin-top:4px}
+#alt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:15px}#alt button{min-height:32px;padding:0 12px;border-radius:16px;background:var(--ground);font:700 15px/1 var(--disp)}#alt button:hover{background:var(--ink);color:var(--ground)}
+.reads{display:grid;gap:6px}.reads button{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:4px 14px;align-items:center;background:var(--tile);border-radius:10px;padding:10px 14px;min-height:48px;line-height:1.3}.reads strong{font:700 17px/1.2 var(--disp);overflow-wrap:anywhere}.reads span{font-size:15px;color:var(--soft)}.reads button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+@media(max-width:560px){.reads button{grid-template-columns:minmax(0,1fr)}}
+#acts{grid-area:2/2;background:var(--bed);padding:12px 20px 10px;display:flex;flex-wrap:wrap;gap:6px;align-content:center;justify-content:flex-end}
+#acts .btn,#acts select,.pair{background:var(--ground);transition:background-color .6s}#acts .btn[aria-pressed=true],#acts #play{background:var(--ink);color:var(--panel)}
+#acts .btn:disabled{opacity:.45;cursor:default}
+select{min-height:44px;border:0;border-radius:22px;padding:0 14px;font-weight:600;font-size:16px}
+option{background:light-dark(#fff,#222);color:light-dark(#111,#eee)}
+.pair{display:flex;align-items:center;border-radius:22px;font-weight:600}.pair span{padding:0 2px}.pair button:disabled{opacity:.45;cursor:default}.pair button{width:40px;height:44px;text-align:center;font-size:20px;border-radius:22px}
+#keys{grid-area:3/1/auto/-1;background:var(--bed);padding:0 12px max(12px,env(safe-area-inset-bottom));overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#kb{position:relative;height:clamp(120px,21vh,190px);min-width:1300px;user-select:none;-webkit-user-select:none}
+#kb button{position:absolute;top:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;font:600 13px/1.15 var(--body);overflow:hidden;touch-action:pan-x}
+#kb.live button{touch-action:none}
+#kb .w{height:100%;width:calc(100%/52 - 2px);background:oklch(.985 .004 80);color:oklch(.5 0 0);border-radius:0 0 7px 7px;padding-bottom:14px;box-shadow:inset 0 -9px 0 var(--c)}
+#kb .b{height:62%;width:calc(100%/52*.64);background:oklch(.2 .01 300);z-index:1;border-radius:0 0 5px 5px;padding-bottom:10px;box-shadow:inset 0 -6px 0 var(--c)}
+#kb .on{background:var(--c);color:var(--t);padding-bottom:10px;box-shadow:none}#kb .on b{font:800 14px/1.1 var(--disp)}#kb .b.on b{font:600 12px/1.1 var(--body);letter-spacing:-.07em}#kb .b.on{padding-bottom:6px}
+#kb .tap{background:var(--c);color:var(--t)}#kb .bad{background:#4d4650;color:#fff;box-shadow:none;font-size:17px;animation:no .3s}#kb .tip{box-shadow:inset 0 0 0 5px var(--c)}@keyframes no{25%{translate:-3px}75%{translate:3px}}#kb :focus-visible{outline-offset:-4px;z-index:2}
+@media(max-width:940px){#notes{width:172px}
+html,body{height:auto}#app{height:auto;min-height:100%;display:flex;flex-direction:column}
+#stage{height:min(64vh,88vw,440px);min-height:300px}#body{overflow:visible;padding-inline:18px}#panel{overflow:visible;flex:1}
+#acts{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:10px 16px;scrollbar-width:none}#acts>*{flex:none}
+#dock{display:block;position:sticky;bottom:0;z-index:5;background:var(--bed)}
+.name{min-height:0;padding:8px 16px;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:12px}#sym{font-size:30px;flex:none}#alt{flex:none}#full{font-size:14px;line-height:1.2;margin:0}#alt{margin:0 0 0 auto;flex-wrap:nowrap;font-size:14px}#alt button{min-height:36px;font-size:14px;white-space:nowrap}#alt button:nth-child(n+2){display:none}
+#kb{height:118px;min-width:1700px}#keys{padding-inline:8px}
+}
+@media(max-width:560px){#stage #notes{padding-left:14px;width:140px}#notes b{width:36px;height:36px;font-size:15px}#notes span{font-size:14px;line-height:1.1}.two{gap:12px;grid-template-columns:minmax(0,1fr)}#roots{grid-template-columns:repeat(6,minmax(0,1fr));justify-items:center;gap:8px}#roots button{width:44px}.scale{grid-template-columns:minmax(0,1fr);padding:8px;gap:4px}.pick{grid-template-columns:minmax(0,1fr);gap:8px}#top{padding-inline:14px}#hist{gap:2px}}
+</style>
+<!-- User guide. Keep this in step with the app: any change to a control, tab or behaviour updates its line here. -->
+<style>
+#info{width:44px;height:44px;display:grid;place-items:center;flex:none}#info span{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--ink);display:grid;place-items:center;font:800 16px/1 var(--disp)}#info:hover span{background:var(--ink);color:var(--ground)}
+#guide{border:0;border-radius:20px;padding:0;width:min(640px,calc(100vw - 24px));max-height:min(86vh,780px);background:var(--panel);color:var(--ink);overflow:auto}
+#guide::backdrop{background:rgb(0 0 0/.5)}
+#guide header{position:sticky;top:0;background:var(--panel);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px 10px}#guide h2{font-size:26px}
+#guide-x{flex:none}#guide main{padding:0 24px 28px}#guide h3{font-size:18px;margin:22px 0 6px}#guide p{max-width:62ch}
+#guide dl{margin:0;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:8px 16px}#guide dt{font-weight:600}#guide dd{margin:0;color:var(--soft)}
+@media(max-width:560px){#guide dl{grid-template-columns:minmax(0,1fr);gap:0}#guide dd{margin-bottom:10px}}
+</style>
+<dialog id="guide" aria-labelledby="guide-t">
+<header><h2 id="guide-t">How to use Chord bloom</h2><button class="btn" id="guide-x">Close</button></header>
+<main>
+<p>Press notes on the keyboard and the app names the chord, colours it and explains it. Or pick a chord from the Library and see which keys to press. Writing a song? Go to Write for ideas about what comes next.</p>
+<h3>Play notes</h3>
+<dl>
+<dt>Piano keys</dt><dd>All 88 keys, A0 to C8. Click or tap one to add its note, and press it again to remove it. On a small screen, swipe the keyboard sideways.</dd>
+<dt>Computer keys</dt><dd>A to L plays the white keys, and the row above has the black ones. Z and X shift the octave. With a Thai or other non-Latin layout, the same key positions work.</dd>
+<dt>Shortcuts</dt><dd>Space plays the chord, Backspace or Esc clears it, Ctrl or Cmd + Z undoes.</dd>
+<dt>Hold keys</dt><dd>On, keys stay down so you can build a chord slowly. Off, notes stop when you let go, like a real piano.</dd>
+</dl>
+<h3>Change the chord</h3>
+<dl>
+<dt>Play and Roll</dt><dd>Hear all the notes together, or one after another.</dd>
+<dt>Inversion</dt><dd>Moves the bottom note to the top, or the top note to the bottom.</dd>
+<dt>Key</dt><dd>Shifts the whole chord a half step down or up.</dd>
+<dt>Spread</dt><dd>Drops the second note from the top by an octave for a wider sound.</dd>
+<dt>Undo and Clear</dt><dd>Go back one step, or lift every key. Undo covers your progression too. Clear leaves it alone.</dd>
+<dt>Sound and tuning</dt><dd>Choose an instrument, and hear the chord in normal piano tuning or in pure ratios. The grand piano is a real recorded one. It is what you start with each time. The first note after opening the page or picking a sound may wait a moment while its recording loads.</dd>
+<dt>Slow pad and Warm pad</dt><dd>Pads that swell in gently and linger. Slow pad is clear and simple. Warm pad is rounder and darker, with a little of the feel of strings.</dd>
+<dt>Slow strings</dt><dd>Real recorded players: double bass at the bottom, then cellos, violas and violins. A held note lasts about eight seconds. Notes above the highest violin recording, D6, are stretched, so they sound less natural.</dd>
+<dt>Plucked strings</dt><dd>The same kind of players, plucking with a finger instead of bowing (pizzicato). Notes are short and keep ringing after you let go of a key. Keys below E1 or above A6 are stretched, so they sound less natural.</dd>
+<dt>Classical guitar</dt><dd>A recorded nylon-string guitar. Nearly every key from G1 to C6 has its own recording. Try Roll for a fingerpicked feel. Keys below E2 or above C6 go beyond a normal guitar, so they sound less natural.</dd>
+<dt>Drone</dt><dd>Appears when you pick Slow pad, Warm pad or Pure sine. While it is on, the chord sounds without end. Change the chord and only the notes that differ fade in or out. Press Stop, Clear or Drone again to end it. With Pure sine, try switching between Piano tuning and Pure ratios to compare the two.</dd>
+<dt>Rhodes and Sway</dt><dd>Rhodes is a recorded 1977 electric piano. Sway appears when you pick it, and drifts the sound slowly from left to right. Use headphones or stereo speakers to hear it. The lowest and highest keys go beyond a real Rhodes, so they sound less natural.</dd>
+</dl>
+<h3>Read the picture</h3>
+<dl>
+<dt>Fifths or Flower</dt><dd>The switch at the top changes the picture. Fifths, the one you start with, shows which keys the notes come from. The flower shows how they vibrate together.</dd>
+<dt>Rings</dt><dd>Each ring is one note, with the lowest on the outside.</dd>
+<dt>Petals</dt><dd>They count out the chord’s frequency ratio. Fewer petals means a smoother chord.</dd>
+<dt>Fifths shape</dt><dd>Neighbours on the circle are a fifth apart. A shape bunched on one side sounds open and fits many keys. A shape spread right round the circle sounds tense or homeless. The white dot is its centre of gravity.</dd>
+<dt>Outer line</dt><dd>Around the flower: all the sound waves added together.</dd>
+<dt>Background</dt><dd>The average colour of your notes. Grey means they are spread evenly round the circle, so no key stands out.</dd>
+<dt>Note list</dt><dd>Shows each note’s job in the chord. Press one to hear it alone.</dd>
+</dl>
+<h3>Explore the tabs</h3>
+<dl>
+<dt>Understand</dt><dd>How the current chord is built, its other names, its keys and scales, and a few ideas for where it can go next. While a drone is on, hearing a key plays the home chord and then returns to yours. Press any chord there to try it.</dd>
+<dt>Other names</dt><dd>Many chords have more than one correct name. When that happens, the word “or” appears beside the chord name with the alternatives, and Understand explains when each one is right. Press one to see the chord that way.</dd>
+<dt>Write</dt><dd>Build a chord progression with help. It suggests next chords, longer routes and small changes. See “Write a song” below.</dd>
+<dt>Explore</dt><dd>Wander from chord to chord with no song to finish. See “Explore freely” below.</dd>
+<dt>Library</dt><dd>Named chords in every key. Pick a root, or type something like F#13, Cmin7, C7(#9,b13) or Am7/D and press Enter. You can also search by word, such as Lydian.</dd>
+<dt>Modes</dt><dd>More than 200 modes and scales in every key, from the major modes to Japanese, Indian, Ethiopian and Arabic ones, with the chords on each note. The Jazz group has bebop, blues, Barry Harris’s scales, pentatonics and triad pairs, and most of them say which chord to play them over. Type a name such as Hirajoshi in the search box, or pick a family, a home note and a scale. Then press any chord to play it. “The same notes under other names” shows where one scale turns up in several traditions. The table at the bottom compares all 12 keys.</dd>
+<dt>Scales and tuning</dt><dd>A piano has 12 fixed notes, and many traditions use notes in between. Indian, Ethiopian and Arabic scales here are the nearest piano version. Gamelan scales are only a rough match. A raga or maqam is also more than its scale: it has its own phrases and ornaments.</dd>
+<dt>Atlas</dt><dd>All 351 possible chord shapes, sorted by number of notes.</dd>
+<dt>Sight read</dt><dd>Read notes, chords and melodies from real piano notation, and answer on the keys. See “Practise sight reading” below.</dd>
+<dt>Ear</dt><dd>Fifteen kinds of listening, from intervals and chords to melodies, modes, tuning, and progressions that keep moving while you name them. See “Train your ear” below.</dd>
+<dt>Build</dt><dd>Play chords from their names, from Roman numerals, or as real voicings, and practise chord notes, scales and voice leading. See “Build chords” below.</dd>
+<dt>Rhythm</dt><dd>Play along with a click that drops out and moves around the beat, and see how steady you are. See “Practise your timing” below.</dd>
+<dt>Colours</dt><dd>Change which colour each note gets, or set your own.</dd>
+</dl>
+<h3>Write a song</h3>
+<dl>
+<dt>Start</dt><dd>Play a chord you like and open Write. Or open one of the famous progressions at the bottom of the tab.</dd>
+<dt>Ideas</dt><dd>Press an idea to hear your chord move to it. The picture and keys show it, then your own chord comes back. Press Add to keep it. The next ideas then start from the new chord.</dd>
+<dt>Lines</dt><dd>Each line on an idea is one note travelling to the next chord. A flat, thick line is a note that stays. Flatter lines mean smoother voice leading. Ideas are already voiced close to your chord, and Barely move finds the closest of all.</dd>
+<dt>Kinds of idea</dt><dd>Keep moving, Settle, Build tension, Go darker, Go brighter, Surprise, Walk the bass, Barely move, and Stay and recolour. Lead back appears once your progression has a start to return to. “More like this” shows more of one kind.</dd>
+<dt>New ideas</dt><dd>Reshuffles the suggestions and the made-up path.</dd>
+<dt>Key</dt><dd>Guessed from your chords. A few chords can fit several keys, so choose it yourself if the guess is wrong. The numerals and ideas follow it. Adding a longer path or a famous progression sets the key to match.</dd>
+<dt>How bold</dt><dd>Safe stays mostly inside the key. Colourful borrows from nearby. Bold goes anywhere.</dd>
+<dt>Chord size</dt><dd>Plain triads, 7th chords or 9th chords.</dd>
+<dt>Melody note</dt><dd>Pick the note you are singing, and every idea will contain it.</dd>
+<dt>Longer paths</dt><dd>Several chords at once. Hear plays them after your chord, and Add all keeps them.</dd>
+<dt>One note walks</dt><dd>One line moves by half steps while the other notes hold.</dd>
+<dt>Nudge one note</dt><dd>Every chord you can reach by moving one note a half or whole step. Press a name to make the change. A coloured bar means the new chord stays in the key. An empty box means the result has no simple name.</dd>
+<dt>Your progression</dt><dd>Up to 32 chords, kept in this browser. Press a chord to open it, then change its length, move it earlier or later, or remove it. Change its notes and you can put the new version in its place.</dd>
+<dt>Play all</dt><dd>Plays it at your tempo, with the picture following. Press Space or Stop to end it. Loop repeats it.</dd>
+<dt>Tools</dt><dd>Smooth the voicings moves each chord close to the one before it. Move all changes the key of the whole progression. Copy names gives you the chords as text, and Save MIDI makes a file you can open in music software.</dd>
+<dt>A guide, not a rule</dt><dd>The ideas come from common habits in pop, jazz, classical and film music. If something else sounds better to you, it is better.</dd>
+</dl>
+<h3>Explore freely</h3>
+<dl>
+<dt>The map</dt><dd>Your chord sits in the middle with eight others around it. Press one to go there. It becomes the new middle, and eight more open up. Press the middle to hear it again. You can also play any chord on the keyboard and explore from there.</dd>
+<dt>Flowers</dt><dd>One petal for each note, in that note’s colour.</dd>
+<dt>Directions</dt><dd>The higher a chord sits, the brighter it is. Lower is darker. Of two chords side by side, the left one is calmer and the right one more restless.</dd>
+<dt>Strands</dt><dd>Each coloured strand is a note the two chords share. A dotted line means they share none.</dd>
+<dt>Near, Mid, Far</dt><dd>Near stays close to the key you seem to be in. Far goes almost anywhere. The key is guessed from your last few chords, so it moves with you.</dd>
+<dt>Shuffle</dt><dd>Deals a fresh set of chords around the one you are on.</dd>
+<dt>Drift</dt><dd>The app wanders by itself. Press a chord at any time to steer, and press Stop or Space to end it. It is lovely with Slow pad and Drone.</dd>
+<dt>Your trail</dt><dd>Up to 60 chords you have visited. Press one to go back to it, or Hear it to replay them all. Undo steps back one chord. Keep in Write copies the trail to the end of your progression, and Forget it clears the trail.</dd>
+</dl>
+<h3>Train your ear</h3>
+<dl>
+<dt>Answering</dt><dd>Listen, then play the answer on the piano or pick its name. The menu Answer switches between the two. When you pick by name, the piano still sounds, so you can search on it first. The number keys 1 to 0 pick the first ten names.</dd>
+<dt>Flowers</dt><dd>Each closed bud is something you hear. It opens in the colours of its notes when you get it right.</dd>
+<dt>What to listen for</dt><dd>Intervals, scale steps, chord types, inversions, progressions, melodies, scales and modes, a note that changed, inner voices, single notes without a reference, fine tuning, and rhythm. Choose several to mix them.</dd>
+<dt>Levels</dt><dd>Every kind has its own ladder. “Climbs as I improve” moves you up and down it. My own choice lets you pick exactly which intervals, chords, numerals or scales to practise.</dd>
+<dt>Hearing the key</dt><dd>For scale steps, progressions and melodies you first hear a cadence, or a held home note. Hear the key plays it again.</dd>
+<dt>After the answer</dt><dd>It explains what you heard. Hear what you picked plays your wrong answer so you can compare the two. Scale steps can walk home, and melodies and rhythms are written down as sheet music.</dd>
+<dt>Listens</dt><dd>Limit how often you may hear a question, as in a music exam.</dd>
+<dt>One at a time</dt><dd>Plays the notes separately, or a line more slowly. For chords, inner voices and Spot the change it counts as help.</dd>
+<dt>Fine tuning</dt><dd>Uses its own plain tone, so the recorded instruments are never bent. If the two tones wobble together, they are not in tune.</dd>
+<dt>Rhythm echo</dt><dd>Press Your turn, wait for four clicks, and tap it on any key.</dd>
+<dt>Colour clue</dt><dd>Shows the colours of what you hear, without names.</dd>
+<dt>Your ear</dt><dd>Your hardest things first, and what you mistake them for. Practise just those two sets up a drill for a pair you confuse.</dd>
+</dl>
+<h3>Hear progressions in real time</h3>
+<dl>
+<dt>Movements</dt><dd>A short phrase played by a bass, chords and a hi-hat. Name the movement it ends with: a cadence, a pop loop, ii–V–I, a turnaround, a backdoor, a tritone substitution, and more, 35 in all. If the name you pick is true but there is a longer one, it says so and does not count it as a mistake.</dd>
+<dt>Follow the changes</dt><dd>The music keeps going, and you name every chord while it sounds, or play its root. Use made-up progressions, famous ones, or a blues. When a chord stays for several bars, wait for the change. The first chord is given.</dd>
+<dt>Catch it</dt><dd>You are told what to wait for, such as ii–V–I. Press Space, any piano key or Now! each time it lands, and let everything else pass. In the last two levels the key keeps changing.</dd>
+<dt>The chart</dt><dd>Afterwards you see every chord, four to a row, with the named movements in dark. Press any chord to hear the music from there.</dd>
+<dt>Just the bass, just the 3rds and 7ths</dt><dd>The two lines that tell you what a progression is doing. Listen to each alone, then to the whole again.</dd>
+<dt>The band</dt><dd>Set the tempo, how long each chord lasts, and the style, from held chords to a walking bass.</dd>
+<dt>Hint</dt><dd>In Movements, the first hint plays the bass alone. The second tells you what to listen for.</dd>
+</dl>
+<h3>Practise your timing</h3>
+<dl>
+<dt>Playing along</dt><dd>Press Start or Space. After a count, tap on Space, the circle, or any piano key. Notes pressed together count once, so you can play chords or lines too. Escape stops.</dd>
+<dt>The circle</dt><dd>One bar, going clockwise. The petals are the notes you play and the diamonds are the click. A petal opens when you hit it. The ruler under it shows how early or late you are.</dd>
+<dt>What to play</dt><dd>The beat, even subdivisions from eighths to septuplets, one slice of the beat such as the “e”, a ladder of subdivisions, rhythms such as the clave, or polyrhythms such as 3 over 2.</dd>
+<dt>Drops out</dt><dd>The click falls silent for a while, and the page loses its colour. Keep going. When it returns you see how far you had moved. “Longer each time I hold it” finds your limit: the silence grows by a bar when you come back less than a thirty-second note away, and shrinks when you do not.</dd>
+<dt>Sits on, Moves</dt><dd>The click does not have to be on the beat. Put it on 2 and 4, on the “and”, the “e” or the “a”, inside the triplet, or once a bar. Or let it move every few bars, or come back from each silence somewhere new. The count at the start is always on the beat.</dd>
+<dt>Tell me where it is</dt><dd>No hides the diamonds, so you have to feel where the click has gone.</dd>
+<dt>After a run</dt><dd>Spread is how much your taps vary, and it matters most. The graph shows every tap, early above the line and late below it, with the silent bars shaded. It also shows what tempo you drifted to, and which part of the beat pulls away.</dd>
+<dt>Your delay</dt><dd>Headphones and keyboards add a delay of their own. Measure my delay takes twenty taps and allows for it from then on.</dd>
+</dl>
+<h3>Build chords</h3>
+<dl>
+<dt>Playing</dt><dd>Found notes stay down. Press a lit key to lift it. A wrong note is refused, and you are told what it would be in that chord. On a MIDI piano, hold the whole chord.</dd>
+<dt>What to build</dt><dd>Chords by name, chords by number such as V7/vi in D major, one note of a chord, intervals, scales, turning one chord into another, voice leading, upper structures, and finding the root from a melody note.</dd>
+<dt>Position</dt><dd>Any position, root at the bottom, a given inversion, shells (root, 3rd and 7th), rootless voicings as jazz pianists use, or drop 2.</dd>
+<dt>Symbols</dt><dd>Mixed styles writes chords the many ways you meet them on lead sheets, such as Δ7, –7 and ø.</dd>
+<dt>Big chords</dt><dd>You may leave out the notes players usually leave out. It waits a moment in case you want to add them.</dd>
+<dt>Voice leading</dt><dd>Play each chord as close as you can to the last one, which stays outlined. It counts the half steps your notes moved and compares them with the closest way.</dd>
+<dt>Upper structures</dt><dd>A plain triad over a dominant 7th, such as D over C7. The triad adds three rich notes in one shape, here the 9, ♯11 and 13.</dd>
+<dt>Marking</dt><dd>Key by key, or only when you press Check or Enter.</dd>
+<dt>All twelve keys</dt><dd>One question on every root, against the clock. It ends by naming your slowest keys. The circle at the bottom of the tab remembers your speed in each key.</dd>
+<dt>Shortcuts, Ear and Build</dt><dd>Space plays it again, goes to the next question once you have answered, and starts or stops a timed run. Enter checks, or goes on.</dd>
+</dl>
+<h3>Practise sight reading</h3>
+<dl>
+<dt>Answering</dt><dd>The sheet takes the place of the picture. Play what it shows on the piano keys. Click or tap them, or use your computer keys. For chords, press the notes in any order. Found keys stay lit until the chord is complete.</dd>
+<dt>MIDI piano</dt><dd>Press Connect a MIDI piano to answer on a real keyboard. It then works in every tab. Chrome, Edge and Firefox can do this. Safari cannot.</dd>
+<dt>Quick starts</dt><dd>Ready-made settings, from first notes to anything goes. Change any menu afterwards.</dd>
+<dt>What to read</dt><dd>Single notes, two notes, chords, both hands, melodies, or key signatures, where you play the home note. Choose several to mix them.</dd>
+<dt>No clock</dt><dd>One thing at a time, with the next one after each right answer.</dd>
+<dt>Flash</dt><dd>The notes vanish after a moment. A wrong key or a hint brings them back.</dd>
+<dt>Sprint</dt><dd>Sixty seconds, and the score is how many notes you read.</dd>
+<dt>Stream</dt><dd>Music flows towards the clefs. Play the leftmost one first. Three misses end it, and it speeds up as you go.</dd>
+<dt>In time</dt><dd>Four beats of count-in, then a melody with the metronome. Marks under the staff show how each note went: ✓ on time, ← early, → late, ✕ a wrong key, – missed. How long you hold a note is not scored. Repeat phrase gives you the same one again.</dd>
+<dt>Keys and scales</dt><dd>Stay in one scale, or let the key change among major, minor, modes or every scale in the app. Unusual scales use the signature of the major or minor key on the same note, with the other sharps and flats written beside the notes.</dd>
+<dt>Notes</dt><dd>Choose the clefs, how far beyond the staff to go, and how many notes come from outside the scale. Rare spellings adds names such as E♯, C♭ and double sharps.</dd>
+<dt>Chords</dt><dd>Take them from the scale, from the scale with one note changed (One odd note), from outside the scale, or a mix. Choose their size and position too.</dd>
+<dt>Help and rules</dt><dd>Hide the letters on the keys, accept any octave, or have the right key shown after a mistake.</dd>
+<dt>Hint</dt><dd>The first press describes the place on the staff. The second outlines the key. An answer with a hint, or after Hear it, does not count as right first time.</dd>
+<dt>Your reading map</dt><dd>Every place on the staff you have read. Paler notes are the ones you miss or hesitate on. Practise my weak spots brings those up more often in single notes. The map is kept in this browser.</dd>
+<dt>Shortcuts</dt><dd>Space starts and stops a timed run, or plays the music to you when there is no clock.</dd>
+<dt>Your chord</dt><dd>The chord you had before is kept, and comes back when you leave the tab.</dd>
+</dl>
+<h3>Credits</h3>
+<p style="margin-bottom:10px">Music symbols in Sight read: shapes from <a href="https://github.com/steinbergmedia/bravura" style="color:inherit">Bravura</a> by Steinberg, used under the <a href="https://openfontlicense.org" style="color:inherit">SIL Open Font License</a>.</p>
+<p>Grand piano: <a href="https://sfzinstruments.github.io/pianos/salamander" style="color:inherit">Salamander Grand Piano</a> by Alexander Holm, a Yamaha C5, used under <a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a>. The recordings were shortened and matched in level and tuning for this page.</p>
+<p style="margin-top:10px">Rhodes: samples are based on <a href="https://github.com/sfzinstruments/jlearman.jRhodes3d" style="color:inherit">jRhodes3d</a> by Jeff Learman, a 1977 Rhodes Mark I Stage 73, used under <a href="https://creativecommons.org/licenses/by/4.0/" style="color:inherit">CC BY 4.0</a>. The recordings were shortened, compressed and matched in level and tuning.</p>
+<p style="margin-top:10px">Slow pad: its tone colour is measured from the warm pad and synth strings of <a href="https://github.com/gleitz/midi-js-soundfonts" style="color:inherit">FluidR3 GM</a> by Frank Wen, used under <a href="https://creativecommons.org/licenses/by/3.0/us/" style="color:inherit">CC BY 3.0</a>. The sound itself is rebuilt from those measurements for this page. Warm pad starts from the same source, with the bright overtones rolled off.</p>
+<p style="margin-top:10px">Slow strings and Plucked strings: <a href="https://versilian-studios.com/vsco-community/" style="color:inherit">VSCO 2 Community Edition</a> by Versilian Studios, released into the public domain (CC0). The recordings were shortened and matched in level and tuning.</p>
+<p style="margin-top:10px">Classical guitar: <a href="https://github.com/freepats/spanish-classical-guitar" style="color:inherit">Spanish Classical Guitar</a>, recorded for the FreePats project and released into the public domain (CC0). The recordings were shortened and matched in level and tuning.</p>
+</main>
+</dialog>
+<div id="acts" role="toolbar" aria-label="Chord controls">
+  <button class="btn rd" id="rgo">Start</button><button class="btn rd" id="ragain" aria-pressed="false" title="Play the same phrase again instead of a new one">Repeat phrase</button><button class="btn rd" id="rhint">Hint</button><button class="btn rd" id="rhear">Hear it</button><button class="btn rd dr" id="rslow">One at a time</button><button class="btn rd dr" id="rhome">Hear the key</button><button class="btn rd dr" id="rcheck">Check</button><button class="btn rd dr" id="rwipe">Lift all</button><button class="btn rd" id="rskip">Skip</button>
+  <button class="btn" id="play">Play</button><button class="btn" id="roll">Roll</button>
+  <div class="pair" role="group" aria-label="Inversion"><button id="invd" aria-label="Inversion down">−</button><span>Inversion</span><button id="invu" aria-label="Inversion up">+</button></div>
+  <div class="pair" role="group" aria-label="Transpose"><button id="trd" aria-label="Down a half step">−</button><span>Key</span><button id="tru" aria-label="Up a half step">+</button></div>
+  <button class="btn" id="open">Spread</button><button class="btn" id="undo">Undo</button><button class="btn" id="clear">Clear</button>
+  <button class="btn" id="hold" aria-pressed="true" title="On: keys stay down until you press them again. Off: play it like a piano.">Hold keys</button>
+  <select id="snd" aria-label="Sound"><option value="grand">Grand piano</option><option value="rhodes">Rhodes</option><option value="guitar">Classical guitar</option><option value="pad">Slow pad</option><option value="pad2">Warm pad</option><option value="strings">Slow strings</option><option value="pizz">Plucked strings</option><option value="sine">Pure sine</option></select>
+  <button class="btn" id="drone" aria-pressed="false" hidden title="Keep the chord sounding until you stop it">Drone</button>
+  <button class="btn" id="sway" aria-pressed="true" hidden title="Slow side-to-side movement, best heard on headphones">Sway</button>
+  <select id="tun" aria-label="Tuning"><option value="et">Piano tuning</option><option value="ji">Pure ratios</option></select>
+</div>
+<div id="dock">
+  <div class="name" aria-live="polite"><div id="sym"></div><div id="full"></div><div id="alt" hidden></div></div>
+  <div id="keys"><div id="kb" role="group" aria-label="Piano keyboard, 88 keys, A0 to C8"></div></div>
+</div>
+</div>
+
+<script>
+/*THEORY*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
