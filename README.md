@@ -34,7 +34,7 @@ There's also chord building, 251 scales, and a full chord library.
 
 ## Run it
 
-Download `Chord bloom.html` and open it. That's the whole install.
+Download [Chord.bloom.html](https://github.com/bombombombom3189/Chord-Bloom/releases/latest/download/Chord.bloom.html) and open it. That's the whole install.
 
 Click the keys, use your computer keyboard, or plug in a MIDI piano. Press **i** if you get stuck.
 
@@ -57,3 +57,7 @@ No frameworks, no dependencies. The code is in `app.js`, `theory.js` and `page.h
 - Music symbols: [Bravura](https://github.com/steinbergmedia/bravura) by Steinberg, [SIL OFL](https://openfontlicense.org)
 
 The recordings were shortened and matched in level and tuning.
+
+## Licence
+
+The code is [MIT](LICENSE). The recordings and music symbols keep their own licences, listed above.
