@@ -1,12 +1,10 @@
 # Chord bloom
 
-Play a chord. See what colour it is.
+Play a chord, and the interface identifies it. Very synesthesia-friendly. You are able to customize which notes represent which colors.
 
 ![Fmaj9 on the circle of fifths](screenshots/main.png)
 
 Every note gets its own colour, so every chord ends up with its own look. Hit some keys and it tells you what you played, why it's called that, and what else it could be.
-
-It started as a chord identifier and got a bit out of hand.
 
 ## Get lost in it
 
